@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon SDE I Loop Prep</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--ink:#1d2330;--muted:#5d6675;--line:#e3e6eb;--accent:#ff9900;--accent2:#146eb4;
+  --easy:#1a7f37;--med:#b26a00;--hard:#c62828;--code:#0f1420;--codeink:#e6edf3;--chip:#eef1f5;--ok:#1a7f37;
+}
+body.dark{--bg:#0f1218;--card:#171b23;--ink:#e6e9ef;--muted:#9aa3b2;--line:#2a303b;--chip:#222833;--code:#0b0e14}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#232f3e;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+header h1{font-size:18px;margin:0;font-weight:650}
+header h1 span{color:var(--accent)}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav button{background:transparent;border:0;color:#d5dbe3;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+nav button:hover{background:#37475a;color:#fff}
+nav button.active{background:var(--accent);color:#111;font-weight:600}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.hdr-right button{background:#37475a;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
+main{max-width:1150px;margin:0 auto;padding:24px}
+section.tab{display:none}section.tab.active{display:block}
+h2{margin:0 0 6px;font-size:24px}h3{margin:22px 0 8px;font-size:18px}h4{margin:14px 0 6px;font-size:15px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.timeline{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.step{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:14px}
+.step b{display:block;margin-bottom:4px}
+.step small{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--chip)}
+code,pre{font-family:Consolas,Menlo,monospace;font-size:13px}
+:not(pre)>code{background:var(--chip);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);color:var(--codeink);padding:14px;border-radius:8px;overflow:auto;margin:8px 0;line-height:1.45}
+.callout{border-left:4px solid var(--accent2);background:var(--chip);padding:10px 14px;border-radius:6px;margin:12px 0}
+.callout.warn{border-left-color:var(--accent)}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--chip);color:var(--muted);margin:2px 4px 2px 0;white-space:nowrap}
+.pill.hot{background:#fff1dc;color:#9a5a00}
+body.dark .pill.hot{background:#3a2a10;color:#ffb84d}
+.diff-Easy{color:var(--easy);font-weight:600}.diff-Medium{color:var(--med);font-weight:600}.diff-Hard{color:var(--hard);font-weight:600}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 16px}
+details>summary{cursor:pointer;padding:12px 0;font-weight:600}
+details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+details ul{margin-top:6px}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;background:var(--bg);color:var(--ink);resize:vertical}
+input[type=text],select{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;background:var(--card);color:var(--ink)}
+.btn{background:var(--accent);color:#111;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:600}
+.btn.ghost{background:var(--chip);color:var(--ink);font-weight:500}
+.btn.sm{padding:4px 9px;font-size:13px}
+/* training */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.toolbar input[type=text]{flex:1;min-width:200px}
+.progress{height:10px;background:var(--chip);border-radius:999px;overflow:hidden;margin:6px 0}
+.progress>div{height:100%;background:var(--ok);width:0;transition:width .3s}
+.topicbar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.topicbar button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer}
+.topicbar button.active{background:#232f3e;color:#fff;border-color:#232f3e}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:10px 14px}
+.q.solved{border-left:5px solid var(--ok)}
+.q-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.q-title{font-weight:600;flex:1;min-width:220px}
+.q-head label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;user-select:none}
+.q-head input[type=checkbox]{width:18px;height:18px;accent-color:var(--ok)}
+.star{background:none;border:0;cursor:pointer;font-size:18px;opacity:.35}
+.star.on{opacity:1}
+.prompt{margin:8px 0 0;font-size:14px;line-height:1.5}
+.offscope{display:none}
+details.sample{background:var(--chip);margin:6px 0}
+.ans{display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.ans.open{display:block}
+.ans .cx{font-size:13px;color:var(--muted)}
+.codewrap{position:relative}
+.codewrap .copy{position:absolute;top:6px;right:6px;font-size:12px;background:#37475a;color:#fff;border:0;border-radius:4px;padding:3px 8px;cursor:pointer}
+.count{color:var(--muted);font-size:13px}
+.lp-q li{margin:3px 0}
+.check li{list-style:none;margin:4px 0}
+.check{padding-left:4px}
+.kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:30px}
+@media print{header,.toolbar,.topicbar{display:none}section.tab{display:block}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Amazon <span>SDE I</span> Loop Prep</h1>
+  <nav id="nav">
+    <button data-tab="overview" class="active">Loop overview</button>
+    <button data-tab="lp">Leadership Principles</button>
+    <button data-tab="coding">Coding playbook</button>
+    <button data-tab="design">Design (OOD)</button>
+    <button data-tab="likely">Likely questions</button>
+    <button data-tab="training">Training questions</button>
+    <button data-tab="bank">Question bank</button>
+    <button data-tab="tips">Tips &amp; checklist</button>
+  </nav>
+  <div class="hdr-right">
+    <button id="darkBtn" title="Toggle dark mode">🌓</button>
+  </div>
+</header>
+
+<main>
+<!-- ============================ OVERVIEW ============================ -->
+<section class="tab active" id="overview">
+  <h2>How the Amazon SDE I loop works</h2>
+  <p class="sub">What a typical SDE I (L4) process looks like. Recruiters sometimes change the format, so confirm the details for your loop with your recruiter.</p>
+
+  <div class="callout"><b>This loop: 2 interviews</b>, no hiring manager round and no GenAI Fluency round.
+    <table>
+      <tr><th>Round</th><th>Technical competency</th><th>LP</th><th>Practice</th></tr>
+      <tr><td>1</td><td><b>Coding: Data Structures &amp; Algorithms</b>. Pick the right structure, reach the optimal solution, state the complexity.</td><td>Deliver Results</td><td>Training tab: every topic except Logical &amp; Maintainable</td></tr>
+      <tr><td>2</td><td><b>Coding: Logical &amp; Maintainable</b>. Clean, modular, validated code that absorbs a requirement change mid-interview.</td><td>Ownership</td><td>Training tab → Logical &amp; Maintainable, plus the Design tab</td></tr>
+    </table>
+    <small>The sections below describe the general SDE I process, for context.</small></div>
+
+  <div class="timeline">
+    <div class="step"><b>1. Online Assessment (OA)</b>Usually 3 parts, about 70–90 min, and the link expires after about 5 days: <b>2 coding problems</b> (LeetCode easy to hard), a <b>Work Simulation</b> (e.g. picking responses to email scenarios, light debugging), and a <b>Work Style survey</b> (LP-based, multiple choice). Some candidates now report AI-assisted coding sections.<br><small>Partial credit counts: if you can't finish, submit clean code that passes some cases.</small></div>
+    <div class="step"><b>2. Phone screen</b> <small>(sometimes skipped)</small><br>45–60 min: 1 coding problem in a shared editor plus 1–2 behavioral (LP) questions.<br><small>Often skipped for new grads with a strong OA or for intern conversions.</small></div>
+    <div class="step"><b>3. Final loop</b><br><b>3–4 interviews × ~60 min</b>, back to back, virtual or on site. A common pattern: rounds 1–2 are coding (one DSA problem each), round 3 is design (OOD or light system design), and an optional round 4 is a behavioral deep dive into your past projects, sometimes with an extra coding problem. <b>Every</b> round includes LP questions.<br><small>One of the interviewers is the <b>Bar Raiser</b>. The whole process usually takes 4–8 weeks from application to offer.</small></div>
+    <div class="step"><b>4. Debrief &amp; decision</b><br>Each interviewer writes feedback independently. Then they all meet to debrief with the hiring manager and Bar Raiser. The answer usually comes within about 5 business days.</div>
+  </div>
+
+  <h3>What each interviewer evaluates</h3>
+  <div class="grid">
+    <div class="card"><h4>🧠 Problem solving &amp; DS/Algo</h4>Can you break down an ambiguous problem, pick the right data structure, and get to an optimal (or near-optimal) solution? Do you know the time and space trade-offs?</div>
+    <div class="card"><h4>💻 Code quality</h4>"Writes working, logically correct, maintainable code." Clear names, small helper functions, edge cases handled. You test it yourself, out loud, with an example before you say you're done.</div>
+    <div class="card"><h4>🏛️ Leadership Principles</h4>In this loop each interviewer has <b>one LP</b>: Deliver Results (round 1) and Ownership (round 2). They probe with follow-ups until they have enough data. Half or more of the decision can come from the LP answers.</div>
+    <div class="card"><h4>🧩 Design (SDE I scope)</h4>Usually <b>OOD / low-level design</b>: classes, interfaces, relationships, extensibility. Full distributed-system design is rare at SDE I, but knowing the basics helps if it comes up.</div>
+  </div>
+
+  <h3>The Bar Raiser</h3>
+  <div class="card">
+    A trained interviewer from <b>outside the hiring team</b>. Their job is to make sure every hire is better than 50% of the people already in the role. They hold veto power in the debrief. They look like any other interviewer. They often dig deepest on LPs ("tell me more… what exactly did <i>you</i> do… what was the data?"). Treat every round as if it were the Bar Raiser round.
+  </div>
+
+  <h3>Typical round template (55–60 min)</h3>
+  <table>
+    <tr><th>Minutes</th><th>What happens</th><th>Your goal</th></tr>
+    <tr><td>0–3</td><td>Intros</td><td>A 30-second "about me": school/role, one project, why Amazon.</td></tr>
+    <tr><td>3–25</td><td>1–2 LP questions + follow-ups</td><td>STAR stories, specific, "I", metrics, 2–3 min each.</td></tr>
+    <tr><td>25–55</td><td>Coding (or OOD)</td><td>Clarify → examples → brute force → optimize → code → test → complexity.</td></tr>
+    <tr><td>55–60</td><td>Your questions</td><td>Ask 1–2 real questions (see the Likely questions tab).</td></tr>
+  </table>
+
+  <h3>How feedback is written</h3>
+  <div class="card">Interviewers rate you from <b>Strong No Hire</b> to <b>Strong Hire</b> on the competencies they were assigned. They have to back the rating with <b>evidence</b>, which means things you said and did. So make your thinking visible: talk through trade-offs, name the data structures, and state your complexity. For LPs, give concrete details they can quote.</div>
+
+  <div class="callout warn"><b>Interns and internal candidates:</b> conversion and internal-transfer loops can differ in length and format, and your internship feedback may count. Ask your recruiter or manager exactly which rounds and LPs to expect.</div>
+</section>
+
+<!-- ============================ LPs ============================ -->
+<section class="tab" id="lp">
+  <h2>Leadership Principles (LPs)</h2>
+  <p class="sub">This loop asks two LPs: <b>Deliver Results</b> (DSA round) and <b>Ownership</b> (Logical &amp; Maintainable round), so only those are shown. Write two STAR stories for each in the story bank below. They save in this browser.</p>
+
+  <div class="card">
+    <h4>STAR format (aim for 2–3 minutes)</h4>
+    <table>
+      <tr><th>S — Situation</th><td>Short context: where, when, what was at stake (~15%)</td></tr>
+      <tr><th>T — Task</th><td>Your specific responsibility or goal (~10%)</td></tr>
+      <tr><th>A — Action</th><td><b>What YOU did</b>, step by step, and why. This is most of the answer (~60%)</td></tr>
+      <tr><th>R — Result</th><td>The outcome, with numbers if you have them, plus what you learned or would do differently (~15%)</td></tr>
+    </table>
+    <ul>
+      <li>Balance <b>"we" and "I"</b>: use "we" to credit the team's work, and "I" for everything you personally did. Your actions should be the bulk of the answer, because that's what gets scored.</li>
+      <li>Have <b>2 strong stories per LP</b> (4 in total) plus one spare. Interviewers often ask a second question if the first story is thin.</li>
+      <li>Use recent stories (last 2–3 years). Internship, college projects, research, and part-time work all count.</li>
+      <li>Have one <b>missed deadline</b> story (Deliver Results) and one <b>mistake you owned</b> story (Ownership). Both come up a lot.</li>
+      <li>Expect follow-ups: <i>"What data did you use?" "What would you do differently?" "What did your manager say?" "What was the impact?"</i></li>
+      <li>Don't reuse the same story with two interviewers if you can avoid it.</li>
+    </ul>
+  </div>
+
+  <div id="lpList"></div>
+</section>
+
+<!-- ============================ CODING ============================ -->
+<section class="tab" id="coding">
+  <h2>Coding playbook</h2>
+  <p class="sub">The same 7-step routine in every round, the patterns to recognize, and the complexity targets.</p>
+
+  <h3>The 7-step routine (say each step out loud)</h3>
+  <table>
+    <tr><th>#</th><th>Step</th><th>What to do</th><th>Time</th></tr>
+    <tr><td>1</td><td><b>Clarify</b></td><td>Input type and size? Negative numbers, duplicates, empty input? Sorted? What should I return? Is in-place OK? What happens with invalid input?</td><td>2–3 min</td></tr>
+    <tr><td>2</td><td><b>Examples</b></td><td>Walk through the given example, then make up an edge case (empty, single element, all same, huge).</td><td>2 min</td></tr>
+    <tr><td>3</td><td><b>Brute force</b></td><td>State it and its complexity in 30 seconds. It shows you understand the problem.</td><td>1–2 min</td></tr>
+    <tr><td>4</td><td><b>Optimize</b></td><td>Find the bottleneck. Use a hash map, sorting, two pointers, a heap, BFS/DFS, or DP. <b>Get buy-in</b> before you code: "Does this approach sound good?"</td><td>5 min</td></tr>
+    <tr><td>5</td><td><b>Code</b></td><td>Clean and modular. Use meaningful names. Narrate as you go. Don't go silent for more than about 30 seconds.</td><td>12–15 min</td></tr>
+    <tr><td>6</td><td><b>Test</b></td><td>Dry-run your own example line by line, then the edge cases. Fix bugs calmly.</td><td>3–5 min</td></tr>
+    <tr><td>7</td><td><b>Analyze</b></td><td>State time and space complexity. Mention follow-ups: streaming input, memory limits, concurrency.</td><td>1 min</td></tr>
+  </table>
+
+  <h3>Pattern recognition: signal → technique</h3>
+  <table>
+    <tr><th>If the problem says / has…</th><th>Think</th></tr>
+    <tr><td>"pair / complement / seen before", lookup in O(1)</td><td>Hash map / set</td></tr>
+    <tr><td>Sorted array, "find pair", palindrome, partition in place</td><td>Two pointers</td></tr>
+    <tr><td>"Longest/shortest substring/subarray with condition"</td><td>Sliding window (expand right, shrink left)</td></tr>
+    <tr><td>Subarray sum = k, range sums</td><td>Prefix sums + hash map</td></tr>
+    <tr><td>Sorted / monotonic, "minimum X such that…", rotated array</td><td>Binary search (on index <i>or on the answer</i>)</td></tr>
+    <tr><td>"Top K", "K-th largest", merge K lists, running median</td><td>Heap</td></tr>
+    <tr><td>Next greater/smaller, histogram, matching brackets</td><td>Monotonic stack / stack</td></tr>
+    <tr><td>Sliding window max/min</td><td>Monotonic deque</td></tr>
+    <tr><td>Intervals, meetings, platforms</td><td>Sort by start (or start/end arrays) + sweep</td></tr>
+    <tr><td>Shortest path in unweighted graph/grid, "minimum steps", levels</td><td>BFS</td></tr>
+    <tr><td>Connected components, islands, flood fill, all paths</td><td>DFS / BFS / Union-Find</td></tr>
+    <tr><td>Dependencies, ordering, "prerequisites"</td><td>Topological sort (Kahn's)</td></tr>
+    <tr><td>Weighted shortest path</td><td>Dijkstra (non-negative), Bellman-Ford (k edges / negatives)</td></tr>
+    <tr><td>Prefix search, autocomplete, word dictionary</td><td>Trie</td></tr>
+    <tr><td>"All combinations / permutations / subsets", N-Queens, sudoku</td><td>Backtracking</td></tr>
+    <tr><td>"Number of ways", "min/max cost", overlapping subproblems</td><td>Dynamic programming</td></tr>
+    <tr><td>Linked list cycle / middle / k-th from end</td><td>Fast &amp; slow pointers</td></tr>
+    <tr><td>Values in 1..n, O(1) space</td><td>Index marking / cyclic sort</td></tr>
+    <tr><td>Design a structure with O(1) ops (LRU, random set)</td><td>Hash map + doubly linked list / array</td></tr>
+  </table>
+
+  <h3>Input size → target complexity</h3>
+  <table>
+    <tr><th>n up to</th><th>Target</th><th>Typical approach</th></tr>
+    <tr><td>~10–12</td><td>O(n!), O(2ⁿ·n)</td><td>Backtracking, permutations</td></tr>
+    <tr><td>~20–25</td><td>O(2ⁿ)</td><td>Subsets, bitmask DP</td></tr>
+    <tr><td>~500</td><td>O(n³)</td><td>Interval DP, Floyd-Warshall</td></tr>
+    <tr><td>~5,000</td><td>O(n²)</td><td>2D DP, nested loops</td></tr>
+    <tr><td>~10⁶</td><td>O(n log n)</td><td>Sorting, heap, binary search</td></tr>
+    <tr><td>10⁷+</td><td>O(n) / O(log n)</td><td>Hashing, two pointers, math</td></tr>
+  </table>
+
+  <h3>Data-structure operation cheat sheet</h3>
+  <table>
+    <tr><th>Structure</th><th>Access</th><th>Search</th><th>Insert</th><th>Delete</th><th>Python</th></tr>
+    <tr><td>Array / list</td><td>O(1)</td><td>O(n)</td><td>O(1) end / O(n) mid</td><td>O(1) end / O(n) mid</td><td><code>list</code></td></tr>
+    <tr><td>Hash map / set</td><td>—</td><td>O(1) avg</td><td>O(1) avg</td><td>O(1) avg</td><td><code>dict</code>, <code>set</code>, <code>Counter</code></td></tr>
+    <tr><td>Deque</td><td>O(1) ends</td><td>O(n)</td><td>O(1) ends</td><td>O(1) ends</td><td><code>collections.deque</code></td></tr>
+    <tr><td>Binary heap</td><td>O(1) min</td><td>O(n)</td><td>O(log n)</td><td>O(log n) pop</td><td><code>heapq</code> (min-heap; negate for max)</td></tr>
+    <tr><td>Balanced BST</td><td>—</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td><td>Java <code>TreeMap</code> / Python <code>bisect</code> on sorted list</td></tr>
+    <tr><td>Trie</td><td>—</td><td>O(L)</td><td>O(L)</td><td>O(L)</td><td>nested <code>dict</code></td></tr>
+  </table>
+  <p>Sorting: O(n log n). BFS/DFS: O(V + E). Dijkstra with a heap: O((V + E) log V). Union-Find with path compression: ~O(α(n)), which is effectively constant.</p>
+
+  <h3>Python toolkit you should know by heart</h3>
+<pre>from collections import Counter, defaultdict, deque, OrderedDict
+import heapq, bisect, math
+from functools import lru_cache
+
+cnt = Counter("banana")          # {'a':3,'n':2,'b':1}; cnt.most_common(2)
+g = defaultdict(list)            # adjacency lists
+q = deque([start]); q.popleft()  # BFS queue, O(1) both ends
+h = []; heapq.heappush(h, (dist, node)); heapq.heappop(h)   # min-heap of tuples
+heapq.nlargest(k, nums); heapq.heappush(h, -x)               # max-heap trick
+i = bisect.bisect_left(sorted_list, x)                        # first index >= x
+grid_dirs = [(1,0),(-1,0),(0,1),(0,-1)]
+@lru_cache(None)                 # memoize recursive DP
+def dp(i, j): ...
+float('inf'); sorted(pairs, key=lambda p: (p[1], -p[0]))
+import sys; sys.setrecursionlimit(10**6)   # deep DFS (or convert to iterative)</pre>
+
+  <h3>Common mistakes that cost offers</h3>
+  <div class="grid">
+    <div class="card">❌ Coding before you clarify or agree on the approach.</div>
+    <div class="card">❌ Going silent. The interviewer can't give credit for thinking they can't hear.</div>
+    <div class="card">❌ Not testing, or only testing the happy path.</div>
+    <div class="card">❌ Off-by-one errors in binary search and window boundaries. Choose <code>lo&lt;hi</code> or <code>lo&lt;=hi</code> on purpose.</div>
+    <div class="card">❌ Mutating input without asking, or forgetting the <code>visited</code> set in graphs.</div>
+    <div class="card">❌ Ignoring hints. When the interviewer nudges, follow it.</div>
+  </div>
+</section>
+
+<!-- ============================ DESIGN ============================ -->
+<section class="tab" id="design">
+  <h2>Design for SDE I: object-oriented / low-level design</h2>
+  <p class="sub">Some SDE I loops have one round like this. They're checking whether you can model a real problem as clean, extensible classes.</p>
+
+  <h3>OOD framework (about 35 min)</h3>
+  <table>
+    <tr><th>Step</th><th>What to do</th></tr>
+    <tr><td>1. Requirements (5 min)</td><td>Ask who the actors are and what the core use cases are. Agree on what's in and out of scope. Write them down as a list.</td></tr>
+    <tr><td>2. Core entities (5 min)</td><td>Find the nouns → classes, the verbs → methods. Look for things that vary → interfaces / enums.</td></tr>
+    <tr><td>3. Relationships</td><td>Decide is-a (inheritance) vs has-a (composition; prefer composition). Note multiplicities.</td></tr>
+    <tr><td>4. APIs / methods</td><td>Write method signatures for the main flows.</td></tr>
+    <tr><td>5. Code the core (15 min)</td><td>Implement the main flow end to end. Skip boilerplate getters.</td></tr>
+    <tr><td>6. Extend</td><td>"What if we add a new vehicle type, filter, or payment method?" Show your design handles it with no or few changes (Open/Closed).</td></tr>
+    <tr><td>7. Edge cases</td><td>Concurrency (locks on shared state), failures, validation, scale.</td></tr>
+  </table>
+
+  <h3>SOLID + patterns you'll actually use</h3>
+  <div class="grid">
+    <div class="card"><b>S</b>ingle responsibility · <b>O</b>pen/closed · <b>L</b>iskov substitution · <b>I</b>nterface segregation · <b>D</b>ependency inversion</div>
+    <div class="card"><b>Strategy</b>: swappable algorithms (pricing, filters, payment).<br><b>Factory</b>: create objects by type.<br><b>Observer</b>: notifications/events.</div>
+    <div class="card"><b>Singleton</b>: one ParkingLot / config (mention thread safety).<br><b>State</b>: vending machine, elevator, order status.<br><b>Composite / Specification</b>: combine filters with AND/OR.</div>
+  </div>
+
+  <h3>Common OOD prompts and their key classes</h3>
+  <table>
+    <tr><th>Prompt</th><th>Key classes / ideas</th></tr>
+    <tr><td><b>Unix <code>find</code> / file search with filters</b> ⭐ (Amazon classic)</td><td><code>File</code>, <code>Directory</code> (composite), <code>Filter</code> interface → <code>SizeFilter</code>, <code>ExtensionFilter</code>, <code>NameFilter</code>, <code>AndFilter</code>/<code>OrFilter</code>/<code>NotFilter</code>; <code>FileSearcher</code> walks the tree (DFS/BFS)</td></tr>
+    <tr><td><b>Amazon Locker</b> ⭐</td><td><code>Locker</code>, <code>Slot</code> (size enum S/M/L), <code>Package</code>, <code>LockerService.assign(package)</code> (smallest fitting slot), <code>Code</code> generation, expiry, <code>Notification</code></td></tr>
+    <tr><td><b>Parking lot</b> ⭐</td><td><code>ParkingLot</code> → <code>Level</code> → <code>Spot</code> (type enum); <code>Vehicle</code> hierarchy; <code>Ticket</code>; <code>PricingStrategy</code>; <code>SpotAllocationStrategy</code></td></tr>
+    <tr><td>LRU / LFU cache</td><td>Hash map + doubly linked list; capacity; eviction policy as a strategy</td></tr>
+    <tr><td>Elevator system</td><td><code>Elevator</code> (state: UP/DOWN/IDLE), <code>Request</code>, <code>Controller</code> with a scheduling strategy (SCAN/LOOK)</td></tr>
+    <tr><td>Vending machine</td><td>State pattern: Idle → HasMoney → Dispensing; <code>Inventory</code>, <code>Coin</code>/<code>Product</code> enums</td></tr>
+    <tr><td>Library / book rental</td><td><code>Book</code> vs <code>BookItem</code> (copy), <code>Member</code>, <code>Loan</code>, <code>Reservation</code>, fines</td></tr>
+    <tr><td>Rate limiter</td><td>Token bucket / sliding window per user; <code>allow(userId)</code>; thread safety</td></tr>
+    <tr><td>Deck of cards / blackjack</td><td><code>Card</code>(suit, rank), <code>Deck</code>.shuffle/deal, <code>Hand</code>, game rules as a separate class</td></tr>
+    <tr><td>Shopping cart / checkout</td><td><code>Cart</code>, <code>CartItem</code>, <code>Product</code>, <code>DiscountStrategy</code>, <code>Order</code> status (State)</td></tr>
+  </table>
+
+  <h3>Worked example: file search with filters (Unix <code>find</code>)</h3>
+<pre>from abc import ABC, abstractmethod
+
+class File:
+    def __init__(self, name, size, is_dir=False, children=None):
+        self.name, self.size, self.is_dir = name, size, is_dir
+        self.children = children or []
+    @property
+    def extension(self):
+        return self.name.rsplit('.', 1)[-1] if '.' in self.name else ''
+
+class Filter(ABC):                       # Strategy / Specification
+    @abstractmethod
+    def matches(self, f: File) -> bool: ...
+    def __and__(self, other): return AndFilter(self, other)
+    def __or__(self, other):  return OrFilter(self, other)
+
+class MinSizeFilter(Filter):
+    def __init__(self, min_size): self.min_size = min_size
+    def matches(self, f): return f.size >= self.min_size
+
+class ExtensionFilter(Filter):
+    def __init__(self, ext): self.ext = ext
+    def matches(self, f): return f.extension == self.ext
+
+class AndFilter(Filter):
+    def __init__(self, *fs): self.fs = fs
+    def matches(self, f): return all(x.matches(f) for x in self.fs)
+
+class OrFilter(Filter):
+    def __init__(self, *fs): self.fs = fs
+    def matches(self, f): return any(x.matches(f) for x in self.fs)
+
+class FileSearcher:
+    def search(self, root: File, flt: Filter):
+        result, stack = [], [root]           # iterative DFS: no recursion limit
+        while stack:
+            node = stack.pop()
+            if node.is_dir:
+                stack.extend(node.children)
+            elif flt.matches(node):
+                result.append(node)
+        return result
+
+# usage: files over 5 MB that are .xml
+# FileSearcher().search(root, MinSizeFilter(5_000_000) &amp; ExtensionFilter("xml"))</pre>
+  <div class="callout">Why this design does well: you add a new criterion by writing one new <code>Filter</code> subclass and nothing else changes (Open/Closed). Filters combine freely (Composite). The search walk is separate from the matching logic (Single Responsibility). Follow-ups to expect: symlink cycles (keep a visited set), very large trees (stream results with a generator), and running it in parallel.</div>
+
+  <h3>Worked example: parking lot (skeleton)</h3>
+<pre>from enum import Enum
+import threading, time
+
+class Size(Enum): SMALL = 1; MEDIUM = 2; LARGE = 3
+
+class Vehicle:
+    def __init__(self, plate, size: Size): self.plate, self.size = plate, size
+
+class Spot:
+    def __init__(self, spot_id, size: Size): self.id, self.size, self.vehicle = spot_id, size, None
+    def fits(self, v): return self.vehicle is None and v.size.value &lt;= self.size.value
+
+class Ticket:
+    def __init__(self, vehicle, spot): self.vehicle, self.spot, self.start = vehicle, spot, time.time()
+
+class PricingStrategy:
+    def price(self, ticket) -> float:
+        hours = max(1, int((time.time() - ticket.start) // 3600) + 1)
+        return 5.0 * hours
+
+class ParkingLot:
+    def __init__(self, spots, pricing=PricingStrategy()):
+        self.spots, self.pricing, self.active = spots, pricing, {}
+        self.lock = threading.Lock()                 # two cars, one spot
+    def park(self, v: Vehicle):
+        with self.lock:
+            spot = min((s for s in self.spots if s.fits(v)), key=lambda s: s.size.value, default=None)
+            if not spot: raise RuntimeError("Lot full for this size")
+            spot.vehicle = v
+            t = Ticket(v, spot); self.active[v.plate] = t
+            return t
+    def leave(self, plate):
+        with self.lock:
+            t = self.active.pop(plate)
+            t.spot.vehicle = None
+            return self.pricing.price(t)</pre>
+
+  <div class="offscope">
+  <h3>System design basics (in case you get a light version)</h3>
+  <div class="grid">
+    <div class="card"><b>Framework:</b> requirements (functional + scale) → API → data model → high-level diagram → deep dive (bottleneck) → trade-offs.</div>
+    <div class="card"><b>Building blocks:</b> load balancer, stateless app servers, cache (Redis/ElastiCache), SQL vs NoSQL (DynamoDB), queue (SQS), object storage (S3), CDN.</div>
+    <div class="card"><b>Talking points:</b> horizontal scaling, replication vs sharding, consistency vs availability, idempotency, retries with backoff, monitoring/alarms.</div>
+  </div>
+  <h4>Design prompts reported at Amazon (IGotAnOffer, 2025–2026)</h4>
+  <p>Not all of these are SDE I level, but they show what comes up. The ones marked <b>OOD</b> are the most likely for SDE I.</p>
+  <ul>
+    <li><b>OOD:</b> bookstore system with many books; return how many times a word (e.g. a character's name) appears in a given book. Define the classes, objects and methods. <i>Hint: <code>Bookstore</code> → <code>Book</code> → pages/text; precompute a word-count <code>Counter</code> per book (an inverted index) so lookups are O(1).</i></li>
+    <li><b>OOD:</b> parking lot with three floors and two vehicle sizes (small cars can use big spots, but big cars can't use small spots). See the worked example above.</li>
+    <li><b>OOD:</b> Amazon Lockers for many locations; a parking payment system; an electronic voting system.</li>
+    <li>Warehouse system for Amazon.com · Amazon's database (customers, orders, products) · an Amazon website that handles 10x today's traffic.</li>
+    <li>TinyURL · Dropbox · search autocomplete (trie + top-k at each node) · real-time ranking / leaderboard (sorted set) · distributed cache.</li>
+  </ul>
+  <div class="callout">Amazon's suggested approach: <b>(1) clarify</b> (goal, scope, scale like requests per second, stated assumptions) → <b>(2) design at a high level, then drill down</b> into each component, starting with what you know best → <b>(3) bring it together</b> by checking it against the requirements, discussing trade-offs, and walking through the system end to end. Practice drawing it out by hand.</div>
+  <details><summary>Mini example: URL shortener</summary>
+    <ul>
+      <li><b>API:</b> <code>POST /shorten {url} → code</code>, <code>GET /{code} → 301 redirect</code></li>
+      <li><b>Code generation:</b> base62 of an auto-increment ID / random 7 chars with a collision check (62⁷ ≈ 3.5 trillion)</li>
+      <li><b>Storage:</b> key-value store (DynamoDB) code → url; reads ≫ writes, so put a cache in front</li>
+      <li><b>Scale:</b> stateless servers behind an LB; cache hot codes; analytics written async through a queue</li>
+    </ul>
+  </details>
+  </div>
+</section>
+
+<!-- ============================ LIKELY ============================ -->
+<section class="tab" id="likely">
+  <h2>Questions you're likely to get</h2>
+  <p class="sub">The behavioral questions candidates report most often, the coding problems that keep coming up, CS fundamentals, and good questions to ask your interviewers. This loop asks <b>Deliver Results</b> and <b>Ownership</b>, so the behavioral list below only covers those two.</p>
+
+  <h3>Behavioral: Deliver Results &amp; Ownership</h3>
+  <ol id="topBehavioral" class="lp-q"></ol>
+
+  <h3>Coding: Amazon classics (do these first)</h3>
+  <p>These are flagged 🔥 in the Training tab. <button class="btn sm" onclick="goHot()">Open them in Training →</button></p>
+  <div id="hotList" class="topicbar"></div>
+
+  <div class="offscope">
+  <h3>CS fundamentals (asked of entry-level candidates)</h3>
+  <p>IGotAnOffer reports these from real SDE I loops. Click a question to see a short answer.</p>
+  <details><summary>What is a deadlock?</summary>
+    <p>Two or more processes each hold a resource and wait for a resource another one holds, so none of them can proceed. It requires all four <b>Coffman conditions</b> at once: mutual exclusion, hold and wait, no preemption, and circular wait.</p></details>
+  <details><summary>How can deadlocks be detected? How do you prevent them?</summary>
+    <p><b>Detection:</b> build a wait-for graph (process → process it's waiting on) and look for a <b>cycle</b>. In code, that's cycle detection in a directed graph, the same as Course Schedule, which is tagged IGotAnOffer in Training. <b>Prevention:</b> break one of the Coffman conditions, e.g. always acquire locks in a fixed global order (removes circular wait), use lock timeouts / <code>tryLock</code>, or acquire all needed resources at once. <b>Avoidance:</b> the Banker's algorithm.</p></details>
+  <details><summary>Given a directed graph of process dependencies, write code to detect deadlock.</summary>
+    <p>This is cycle detection in a directed graph. Use 3-color DFS or Kahn's algorithm. See <b>Course Schedule (Detect Cycle in a Directed Graph)</b> in Training.</p></details>
+  <details><summary>What are the ACID properties?</summary>
+    <ul><li><b>Atomicity:</b> a transaction is all or nothing.</li><li><b>Consistency:</b> a transaction moves the DB from one valid state to another, so constraints hold.</li><li><b>Isolation:</b> concurrent transactions don't see each other's partial work (isolation levels: read uncommitted → read committed → repeatable read → serializable).</li><li><b>Durability:</b> once committed, data survives crashes (write-ahead log).</li></ul></details>
+  <details><summary>TCP vs UDP?</summary>
+    <p><b>TCP:</b> connection-oriented (3-way handshake), reliable, ordered, with flow and congestion control. Slower, more overhead. Used for HTTP, databases, file transfer. <b>UDP:</b> connectionless, no delivery or order guarantee, low latency. Used for video and voice, gaming, DNS. Pick based on whether correctness or latency matters more.</p></details>
+  <details><summary>Other topics to review: OOP, OS, concurrency, databases, internet</summary>
+    <ul>
+      <li><b>OOP:</b> encapsulation, inheritance vs composition, polymorphism, abstraction; interfaces vs abstract classes; SOLID (see the Design tab).</li>
+      <li><b>OS:</b> process vs thread; context switch; virtual memory and paging; stack vs heap.</li>
+      <li><b>Concurrency:</b> race conditions, mutex vs semaphore, deadlock / livelock / starvation, producer-consumer, thread-safe singleton.</li>
+      <li><b>Databases:</b> SQL vs NoSQL (DynamoDB), indexes (B-tree), normalization, joins, transactions, CAP theorem.</li>
+      <li><b>Internet:</b> what happens when you type a URL (DNS → TCP/TLS → HTTP → response), HTTP methods and status codes, REST, caching, load balancers, CDN.</li>
+    </ul></details>
+  </div>
+
+  <h3>OOD prompts</h3>
+  <p>File search / Unix find · Amazon Locker · Parking lot · LRU cache · Elevator · Vending machine · Library · Rate limiter. See the <a href="#" onclick="show('design');return false">Design tab</a>.</p>
+
+  <h3>Good questions to ask your interviewers</h3>
+  <ul>
+    <li>What does a typical week look like for an SDE I on your team? How is on-call handled?</li>
+    <li>What's a recent project you're proud of, and what made it hard?</li>
+    <li>How do new engineers ramp up? Is there a mentor or onboarding buddy?</li>
+    <li>What separates engineers who do great in their first year here from the rest?</li>
+    <li>How does the team decide what to build next, and how much input do engineers have?</li>
+    <li>Which LP do you see your team using most day to day?</li>
+  </ul>
+</section>
+
+<!-- ============================ TRAINING ============================ -->
+<section class="tab" id="training">
+  <h2>Training questions</h2>
+  <p class="sub" id="trainSub"></p>
+  <div class="callout">
+    <b>Sources:</b>
+    <a href="https://www.geeksforgeeks.org/dsa/amazon-sde-sheet-interview-questions-and-answers/" target="_blank" rel="noopener">GfG Amazon SDE Sheet</a> (imported in full) ·
+    <a href="https://igotanoffer.com/blogs/tech/amazon-software-development-engineer-interview#QUESTIONS" target="_blank" rel="noopener">IGotAnOffer</a> ·
+    <a href="https://leetcode.com/problem-list/7p5x763/" target="_blank" rel="noopener">LeetCode list 1</a> ·
+    <a href="https://leetcode.com/problem-list/wt66wcm7/" target="_blank" rel="noopener">LeetCode list 2</a> ·
+    <a href="https://leetcode.com/discuss/post/7474246/top-120-most-frequently-asked-amazon-sde-imwy/" target="_blank" rel="noopener">Top 120 Amazon (LeetCode discuss)</a>.
+    <b>Every problem from all 5 links is in the bank</b>, tagged by source (<span class="pill">GfG sheet</span> <span class="pill">IGotAnOffer</span> <span class="pill">Top 120</span> <span class="pill">LC list 1</span> <span class="pill">LC list 2</span>), so you can filter by source. Problems tagged only <span class="pill">LeetCode</span> are extra Amazon-frequent problems I added. <b>Hard problems are hidden</b>, so only Easy and Medium are shown. Three entries in the Top 120 post have the wrong number or link; the correct ones are used here and noted in the explanations.
+    Solutions are in Python and assume: <code>from collections import Counter, defaultdict, deque, OrderedDict</code>, <code>import heapq, re, random</code>, <code>from bisect import bisect_left, bisect_right</code>, <code>from functools import lru_cache</code>, plus the usual <code>ListNode</code>/<code>TreeNode</code> classes.
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <b id="progText"></b>
+      <span class="count" id="progBreak"></span>
+    </div>
+    <div class="progress"><div id="progBar"></div></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="fSearch" placeholder="Search problems or patterns… (e.g. sliding window, BFS, LRU)">
+    <select id="fDiff"><option value="">All difficulties</option><option>Easy</option><option>Medium</option></select>
+    <select id="fSrc"><option value="">All sources</option><option value="orig">✍️ Original (this site)</option><option value="gfg">GfG SDE Sheet</option><option value="igo">IGotAnOffer</option><option value="lc120">Top 120 (LeetCode discuss)</option><option value="lcl1">LeetCode list 1</option><option value="lcl2">LeetCode list 2</option><option value="lc">Any LeetCode problem</option></select>
+    <select id="fStatus"><option value="">All</option><option value="todo">Not solved</option><option value="done">Solved ✓</option><option value="review">⭐ Review later</option></select>
+    <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="fHot"> 🔥 Classics only</label>
+    <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="fOrig"> ✍️ Original only</label>
+  </div>
+  <div class="toolbar">
+    <button class="btn" id="randomBtn">🎲 Random unsolved</button>
+    <button class="btn ghost" id="expandBtn">Collapse all answers</button>
+    <span style="flex:1"></span>
+    <button class="btn ghost sm" id="exportBtn">Export progress</button>
+    <button class="btn ghost sm" id="importBtn">Import progress</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+  </div>
+  <div class="topicbar" id="topicBar"></div>
+  <div class="count" id="shownCount"></div>
+  <div id="qList"></div>
+</section>
+
+<!-- ============================ QUESTION BANK ============================ -->
+<section class="tab" id="bank">
+  <h2>Amazon question bank: what to study</h2>
+  <p class="sub">Topics pulled from all 21 questions in the internal SDE Coding Question Bank: 15 in
+    <a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/" target="_blank">Data Structures &amp; Algorithms</a> and 6 in
+    <a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/Logicalandmaintainable_Interview_Questions/" target="_blank">Logical &amp; Maintainable</a>.
+    Interviewers pick from these vetted questions, so the topics below are the ones most likely to come up.</p>
+
+  <div class="callout"><b>What a recent SDE I loop asked (from a colleague who converted, Dec 2026):</b>
+    <ul>
+      <li><b>Logical &amp; Maintainable:</b> build 4 classes with a few methods each, choose the right data structure (it was a <b>doubly linked list + hash map</b>), graded on clean code, correct use of classes and good names.</li>
+      <li><b>Data Structures &amp; Algorithms:</b> a <b>linked list</b> problem; time and space complexity had to be "on the tip of the tongue".</li>
+    </ul>
+    The closest matches in the bank are <b>Customer Logins</b> and <b>Clone Linked List with a Random Pointer</b>. The classic practice problem for the same technique is LeetCode 146 (LRU Cache).</div>
+
+  <h3>Study topics, in priority order</h3>
+  <p class="sub">Priority = how many bank questions use the topic, with extra weight on the ones tagged SDE1.</p>
+  <table>
+    <tr><th>#</th><th>Topic</th><th>What to know</th><th>Bank questions that use it</th><th>LeetCode practice</th></tr>
+    <tr><td>1</td><td><b>Hash map / hash set</b></td>
+      <td>O(1) lookup, counting frequencies, "seen" sets, map from key to a node or object. How a hash function works underneath (collisions, buckets).</td>
+      <td>Customer Logins, Clone Linked List, Search Suggestion, Rearrange Characters, Alexa Custom Command, System Package Manager, Organizational Hierarchy</td>
+      <td>1 Two Sum, 387 First Unique Character, 347 Top K Frequent Elements</td></tr>
+    <tr><td>2</td><td><b>Linked lists (singly + doubly)</b></td>
+      <td>Node class with <code>next</code> / <code>prev</code>, sentinel head and tail, O(1) insert and remove when you hold a pointer to the node, copying a list with a map from old node to new node.</td>
+      <td>Customer Logins, Clone Linked List with a Random Pointer, Stack (linked-list backing), Organizational Hierarchy (manager pointer)</td>
+      <td>206 Reverse Linked List, 21 Merge Two Sorted Lists, 138 Copy List with Random Pointer, 146 LRU Cache, 1429 First Unique Number</td></tr>
+    <tr><td>3</td><td><b>Graphs: BFS and DFS</b></td>
+      <td>Model a graph as an adjacency list, BFS vs DFS and when to use each, a <code>visited</code> set to avoid infinite loops, rebuilding the path with a parent map, O(V + E).</td>
+      <td>Facebook Friends, Find a Flight Path, Winnable Array (shortest steps), System Package Manager</td>
+      <td>1971 Find if Path Exists in Graph, 133 Clone Graph, 797 All Paths From Source to Target</td></tr>
+    <tr><td>4</td><td><b>Trees (binary and n-ary)</b></td>
+      <td>Tree traversals (pre-order, level order), max depth, lowest common ancestor (with and without parent pointers), serializing to a string and back.</td>
+      <td>Organizational Hierarchy (deepest level, closest shared manager), Serialize and Deserialize Binary Tree</td>
+      <td>559 Max Depth of N-ary Tree, 236 Lowest Common Ancestor, 1650 LCA III (parent pointers), 297 Serialize and Deserialize Binary Tree</td></tr>
+    <tr><td>5</td><td><b>Heap / priority queue</b></td>
+      <td>Min-heap to merge K sorted sources in O(N log K), max-heap to always pick the most frequent item, top-K.</td>
+      <td>Merge Sorted Iterators, Merge K Sorted Lists, Rearrange Characters in a String, Search Suggestion (top 5)</td>
+      <td>23 Merge k Sorted Lists, 767 Reorganize String, 973 K Closest Points to Origin</td></tr>
+    <tr><td>6</td><td><b>Recursion and backtracking on a grid</b></td>
+      <td>DFS in 4 directions, boundary checks, marking a cell as visited and undoing it, the base case.</td>
+      <td>Letter Matrix (Word Search)</td>
+      <td>79 Word Search, 200 Number of Islands</td></tr>
+    <tr><td>7</td><td><b>Greedy and dynamic programming</b></td>
+      <td>Brute-force recursion first, then memoization or a bottom-up table. The "farthest reach" greedy for jump problems.</td>
+      <td>Winnable Array (jump game), Gold Thief (house robber)</td>
+      <td>55 Jump Game, 45 Jump Game II, 198 House Robber</td></tr>
+    <tr><td>8</td><td><b>Topological sort</b></td>
+      <td>Install dependencies before the package that needs them (post-order DFS), detecting cycles.</td>
+      <td>System Package Manager</td>
+      <td>207 Course Schedule, 210 Course Schedule II</td></tr>
+    <tr><td>9</td><td><b>Trie</b></td>
+      <td>Trie node with children and a frequency, insert a word, walk to a prefix, keep the top 5 results in each node.</td>
+      <td>Search Suggestion Service</td>
+      <td>208 Implement Trie, 1268 Search Suggestions System</td></tr>
+    <tr><td>10</td><td><b>Binary search on sorted data</b></td>
+      <td>Find the exact match or the closest value, trade-offs between a sorted array and a balanced tree for reads vs writes.</td>
+      <td>Video Search by Release Date</td>
+      <td>35 Search Insert Position, 658 Find K Closest Elements</td></tr>
+    <tr><td>11</td><td><b>Iterators, generators and pagination</b></td>
+      <td>Consume input lazily, return results one page at a time, cache vs cursor.</td>
+      <td>Merge Sorted Iterators (pagination scale-up), Merge K Sorted Lists (infinite streams)</td>
+      <td>284 Peeking Iterator, 281 Zigzag Iterator</td></tr>
+  </table>
+
+  <h3>Logical &amp; Maintainable topics</h3>
+  <p class="sub">These rounds grade the design of the code, not the algorithm. Every question starts small and then adds a requirement.</p>
+  <table>
+    <tr><th>Topic</th><th>What to know</th><th>Bank questions that use it</th></tr>
+    <tr><td><b>Interfaces and abstract classes</b></td>
+      <td>Define the contract first (<code>Encoder</code>, <code>Rule</code>, <code>Ship</code>, <code>Package</code>), then implement it. Explain why: a new type plugs in without changing the caller.</td>
+      <td>Run Length Codex, Alexa Custom Command, Battleship, System Package Manager</td></tr>
+    <tr><td><b>Input validation and error handling</b></td>
+      <td><code>can_encode</code> / <code>can_decode</code> checks, a ship outside the board or overlapping another, popping an empty stack. Raise clear exceptions instead of returning <code>None</code>.</td>
+      <td>Run Length Codex, Battleship, Stack</td></tr>
+    <tr><td><b>Extending without rewriting</b></td>
+      <td>New codecs, the "Armored Destroyer" that needs 2 hits, rules #3 and #4, drinks, desserts, promotions, per-store prices. The first design should absorb these with small changes.</td>
+      <td>Run Length Codex, Battleship, Alexa Custom Command, Pizza Pricing</td></tr>
+    <tr><td><b>Composition and lookup maps instead of hard-coded values</b></td>
+      <td>A pizza built from base, size and topping objects, prices looked up in a map, no long <code>if/else</code> chains. Start simple (KISS, YAGNI) and refactor when the requirement arrives.</td>
+      <td>Pizza Pricing</td></tr>
+    <tr><td><b>Result objects instead of booleans</b></td>
+      <td>Return which rule failed and which words caused it, not only <code>True</code> / <code>False</code>.</td>
+      <td>Alexa Custom Command</td></tr>
+    <tr><td><b>Strategy / registry for dynamic selection</b></td>
+      <td>A list of rules run in a loop, or <code>find_encoder</code> asking each codec "can you handle this input?". Promotions as separate, swappable objects.</td>
+      <td>Run Length Codex, Alexa Custom Command, Pizza Pricing</td></tr>
+    <tr><td><b>Building a data structure from scratch</b></td>
+      <td>A clean API (<code>push</code>, <code>pop</code>, <code>size</code>, <code>is_empty</code>), hidden internals, array vs linked list inside, generic content.</td>
+      <td>Stack</td></tr>
+    <tr><td><b>Unit tests</b></td>
+      <td>Name the cases yourself: the happy path, empty input, invalid input, repeated items, the examples from the prompt.</td>
+      <td>All of them (Stack and Customer Logins list the cases explicitly)</td></tr>
+    <tr><td><b>Thread safety (bonus, SDE II)</b></td>
+      <td>What breaks when two threads push at the same time, and where a lock goes.</td>
+      <td>Stack</td></tr>
+  </table>
+
+  <h3>All 21 questions</h3>
+  <p class="sub">Level tags come from the bank's index pages. "SDE I expectation" summarizes each question's leveling section.</p>
+  <table>
+    <tr><th>Question</th><th>Track</th><th>Levels</th><th>Core topics</th><th>SDE I expectation</th><th>LeetCode twin</th></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Customer_Logins" target="_blank">Customer Logins</a> <span class="pill hot">🔥 matches the recent loop</span></td><td>DSA</td><td>SDE1-3</td><td>Linked list, hash set, then hash map + doubly linked list</td><td>Linked list for the order + complexity on your own; set, removal and the O(1) map-to-node optimization with help</td><td>1429 First Unique Number (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/CloneLinkedListWithARandomPointer" target="_blank">Clone Linked List with a Random Pointer</a> <span class="pill hot">🔥 linked list</span></td><td>DSA</td><td>SDE1-3</td><td>Linked list, hash map (old node → new node)</td><td>Clarify with an example and implement with minimal help; propose the map, signature, complexity and dry run with some help</td><td>138 Copy List with Random Pointer (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Merge_Sorted_Iterators" target="_blank">Merge Sorted Iterators</a></td><td>DSA</td><td>in person</td><td>Heap, iterators, pagination</td><td>No leveling section; merge with a heap, then paginate</td><td>23 Merge k Sorted Lists (Hard, usually treated as Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Merge_K_Sorted_Lists" target="_blank">Merge K Sorted Lists</a></td><td>DSA</td><td>SDE1-2</td><td>Heap, O(N log K)</td><td>Brute force (concatenate + sort) first, then the heap; follow-ups on memory, streams, tracking the source</td><td>23 Merge k Sorted Lists</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Winnable_Array" target="_blank">Winnable Array</a></td><td>DSA</td><td>in person</td><td>Greedy / recursion / graph, BFS for the shortest steps</td><td>Understand and implement with minimal help; signature, complexity, dry run with some help</td><td>55 Jump Game, 45 Jump Game II (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Letter_Matrix" target="_blank">Letter Matrix (Word Search)</a></td><td>DSA</td><td>in person</td><td>Recursion, grid DFS, backtracking</td><td>Milestones 1-5 (clarify, <code>exists</code>, first match, adjacent matches, result) with minimal help</td><td>79 Word Search (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/ProblemSolving_Interview_Questions/Rearrange_Characters_in_a_String/" target="_blank">Rearrange Characters in a String</a></td><td>DSA / Problem Solving</td><td>SDE1-3</td><td>Frequency map, max-heap, greedy</td><td>Pick the structures, justify complexity, explain, code and walk through with minimal help; the impossible case (<code>aaab</code>) with some help</td><td>767 Reorganize String (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Facebook_Friends" target="_blank">Facebook Friends</a></td><td>DSA</td><td>SDE1-3</td><td>Graph modeling, BFS/DFS, path reconstruction</td><td>With some guidance: model the graph, traverse with BFS or DFS, avoid infinite loops, extract the path, state O(b^d)</td><td>1971 Find if Path Exists in Graph (Easy) + path rebuild</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/BinaryTree_Serializer" target="_blank">Serialize and Deserialize Binary Tree</a></td><td>DSA</td><td>SDE1-2</td><td>Tree DFS / BFS, string parsing</td><td>No leveling section; scale-down option is a single traversal for both directions</td><td>297 Serialize and Deserialize Binary Tree (Hard)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Video_Search_by_Release_Date" target="_blank">Video Search by Release Date</a></td><td>DSA</td><td>SDE1-3</td><td>Sorting, binary search, closest match</td><td>Pick a structure, O(log n) reads, edge cases (no match, ties, out of range)</td><td>35 Search Insert Position (Easy), 658 Find K Closest Elements (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Organizational_Hierarchy_Coding_Question" target="_blank">Organizational Hierarchy</a></td><td>DSA</td><td>SDE1-3</td><td>N-ary tree, DFS/BFS, max depth, lowest common ancestor</td><td>Q1: structures, code the tree, DFS vs BFS, complexity and code with minimal help. Q2: algorithm, complexity, code with minimal help</td><td>559 Max Depth of N-ary Tree (Easy), 1650 LCA III (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Gold_Thief/" target="_blank">Gold Thief</a></td><td>DSA</td><td>SDE2-3</td><td>Recursion, dynamic programming</td><td>Naive recursion without help or with minimal help; the DP solution with some help</td><td>198 House Robber (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Coffee_Shop" target="_blank">Coffee Shop</a></td><td>DSA</td><td>SDE2-3</td><td>Distance, sorting, heap for the K nearest</td><td>Not tagged SDE1; the guide expects an L4 to go straight to the basic structure</td><td>973 K Closest Points to Origin (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Search_Suggestion_Service" target="_blank">Search Suggestion Service</a></td><td>DSA / Problem Solving</td><td>SDE2-3</td><td>Frequency map, trie with top 5 per node</td><td>Not tagged SDE1</td><td>1268 Search Suggestions System (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/DataStructuresandAlgorithms_Interview_Questions/Find_a_Flight_Path/" target="_blank">Find a Flight Path</a></td><td>DSA</td><td>SDE2-3</td><td>Graph BFS/DFS, cycles, O(V + E); scale-up: cheapest path</td><td>Not tagged SDE1</td><td>1971 Find if Path Exists in Graph, 787 Cheapest Flights (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/Logicalandmaintainable_Interview_Questions/Run_Length_Codex" target="_blank">Run Length Codex</a> <span class="pill">✅ practiced</span></td><td>L&amp;M</td><td>all</td><td>Validation, Encoder / Decoder / Codec abstractions, parsing</td><td>Clarify, encode, decode with minimal help; other codecs, abstractions and the Codec class with help</td><td>443 String Compression (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/Logicalandmaintainable_Interview_Questions/Stack" target="_blank">Stack</a></td><td>L&amp;M</td><td>all</td><td>Build a data structure from scratch, clean API, exceptions, tests</td><td>Know what a stack is, clean API, exception for pop on empty, clean code with minimal help</td><td>155 Min Stack (Medium), 232 Queue using Stacks (Easy)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/Logicalandmaintainable_Interview_Questions/AlexaCustomCommand" target="_blank">Alexa Custom Command</a></td><td>L&amp;M</td><td>all</td><td>Rule interface, running all rules, Result object, word counts</td><td>Clarify, Rule interface, rules #1 and #2, a method that runs all rules, with minimal help</td><td>none (pure design)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/Logicalandmaintainable_Interview_Questions/PizzaPricing" target="_blank">Pizza Pricing</a></td><td>L&amp;M</td><td>all</td><td>Composition, price maps, extending to drinks, promotions, stores</td><td>Meets the bar: pizza built from component objects, prices from a map, separate promotion logic</td><td>none (pure design)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/Logicalandmaintainable_Interview_Questions/SystemPackageManager" target="_blank">System Package Manager</a></td><td>L&amp;M</td><td>all</td><td>Package class API, DFS install order, installed set, cycles</td><td>Implement the Package class and model the install flow with DFS</td><td>210 Course Schedule II (Medium)</td></tr>
+    <tr><td><a href="https://w.amazon.com/bin/view/SDECodingQuestionBank/Logicalandmaintainable_Interview_Questions/Battleship" target="_blank">Battleship</a></td><td>L&amp;M</td><td>SDE2</td><td>Abstract Ship class, board validation (bounds, overlap), hit tracking</td><td>Tagged SDE2; SDE I isn't expected to clarify how the classes will be used</td><td>none (pure design)</td></tr>
+  </table>
+
+  <div class="callout warn"><b>Suggested order for SDE I:</b> hash map + linked list (Customer Logins, Clone Linked List, LRU Cache) → trees and graphs with BFS/DFS (Organizational Hierarchy, Facebook Friends) → heap (Merge K Sorted Lists, Rearrange Characters) → the L&amp;M set (Stack, Alexa Custom Command, Pizza Pricing, Package Manager). Save trie, DP and Coffee Shop for last, since the bank tags them SDE II and up.</div>
+</section>
+
+<!-- ============================ TIPS ============================ -->
+<section class="tab" id="tips">
+  <h2>Tips, study plan &amp; day-of checklist</h2>
+
+  <h3>4-week study plan</h3>
+  <table>
+    <tr><th>Week</th><th>Coding focus</th><th>LP / design focus</th></tr>
+    <tr><td>1</td><td>Arrays, hashing, two pointers, sliding window, strings, binary search</td><td>Read Deliver Results + Ownership; brainstorm 6 candidate stories</td></tr>
+    <tr><td>2</td><td>Linked lists, stacks/queues, heaps, intervals, trees (BFS/DFS)</td><td>Write 2 STAR stories per LP in the story bank</td></tr>
+    <tr><td>3</td><td>Graphs (BFS, topo sort, union-find, Dijkstra), tries, backtracking</td><td>OOD: file search, locker, parking lot, LRU</td></tr>
+    <tr><td>4</td><td>DP (1D, 2D, strings) + the 🔥 classics again, timed</td><td>2–3 full mock loops (LP + coding, 60 min each) out loud</td></tr>
+  </table>
+  <div class="callout">Aim for 3–4 problems a day. Give each one about 30 minutes before you open the answer. If you needed the answer, mark it ⭐ and redo it 2–3 days later without looking.</div>
+
+  <h3>During the coding portion</h3>
+  <ul>
+    <li>Repeat the problem back in your own words. Ask 2–3 clarifying questions before anything else.</li>
+    <li>Say the brute force first, then improve it. Ask "Does this approach sound good?" before you code.</li>
+    <li>Write real, runnable-looking code, not pseudocode, unless they say pseudocode is fine.</li>
+    <li>If you get stuck, say what you're thinking ("I'm trying to avoid the O(n²) rescan…"). Interviewers often hint, and taking a hint well counts in your favor.</li>
+    <li>When you finish, trace an example by hand, then edge cases, then give the complexity.</li>
+    <li>Use the language you're fastest in. Python is fine everywhere.</li>
+  </ul>
+
+  <h3>During the LP portion</h3>
+  <ul>
+    <li>Pause 5 seconds to pick the best story. "Let me think of a good example" is totally fine.</li>
+    <li>Lead with a one-line summary, then STAR. End with the result <b>and</b> a learning.</li>
+    <li>Use numbers: "cut the query time from 40 min to 3 min", "affected 120 vendors", "saved ~6h/week".</li>
+    <li>For failure stories, show ownership. No blaming. Explain what you changed afterwards (a mechanism, not just good intentions).</li>
+    <li>If you don't have a story for exactly that question, say so and offer the closest one you do have.</li>
+  </ul>
+
+  <h3>Day-of checklist</h3>
+  <ul class="check" id="dayChecklist"></ul>
+
+  <h3>After the loop</h3>
+  <ul>
+    <li>Write down every question you were asked while it's fresh. Useful for you and for any re-loop.</li>
+    <li>Send a short thank-you note to the recruiter (optional, but a nice touch).</li>
+    <li>Results usually come within about 5 business days. Follow up with the recruiter if it's been longer.</li>
+  </ul>
+</section>
+</main>
+<footer>Progress, stories and notes are saved in this browser (localStorage). Use Export to back them up.</footer>
+
+<script>
+// ---------- data registry used by problem files ----------
+const R = String.raw;
+window.PROBLEMS = [];
+function add(topic, diff, title, src, slug, idea, code, cx){
+  PROBLEMS.push({topic, diff, title, src: src.split(','), slug, idea, code: code.replace(/^\n/, '').replace(/\s+$/, ''), cx});
+}
+</script>
+<script src="problems_1.js"></script>
+<script src="problems_2.js"></script>
+<script src="problems_3.js"></script>
+<script src="problems_4.js"></script>
+<script src="problems_5.js"></script>
+<script src="problems_6.js"></script>
+<script src="problems_7.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
