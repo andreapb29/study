@@ -469,3 +469,17 @@ document.getElementById('dayChecklist').addEventListener('change', e => {
 });
 
 renderAll();
+
+// ===================== mobile: label table cells so wide tables can stack =====================
+document.querySelectorAll('main table').forEach(t => {
+  const rows = t.querySelectorAll('tr');
+  if (!rows.length) return;
+  const heads = [...rows[0].querySelectorAll('th')].map(th => th.textContent.trim());
+  if (heads.length < 3) return;
+  t.classList.add('stack');
+  if (heads[0] === '#') t.classList.add('num');
+  rows.forEach((tr, i) => {
+    if (i === 0) return;
+    tr.querySelectorAll('td').forEach((td, j) => { if (heads[j]) td.dataset.label = heads[j]; });
+  });
+});
